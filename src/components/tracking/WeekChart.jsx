@@ -1,37 +1,8 @@
 import { getWeekEntries } from '../../lib/trackingStorage';
-import { useState, useEffect } from 'react';
 import SleepTimeline from './SleepTimeline';
-import { useAuth } from '@/lib/AuthContext';
 
-export default function WeekChart({ refreshKey }) {
-  const [week, setWeek] = useState([]);
-  const { user } = useAuth();
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const loadWeek = async () => {
-      try {
-        const nextWeek = await getWeekEntries(user);
-
-        if (!isMounted) {
-          return;
-        }
-
-        setWeek(nextWeek);
-      } catch {
-        if (isMounted) {
-          setWeek([]);
-        }
-      }
-    };
-
-    loadWeek();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [refreshKey, user]);
+export default function WeekChart() {
+  const week = getWeekEntries();
 
   const maxWeight = Math.max(...week.map(w => parseFloat(w.weight) || 0), 1);
   const maxWater = 2000;

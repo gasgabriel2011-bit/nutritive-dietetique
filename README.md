@@ -1,39 +1,21 @@
-**Welcome to your Base44 project** 
+# NutriVie
 
-**About**
+NutriVie est une application web de suivi nutritionnel avec un journal des repas, des recettes, des plans alimentaires et des articles. Elle fonctionne sans compte. Le journal, le plan choisi et les nouvelles photos de progression sont enregistrés dans le navigateur.
 
-View and Edit  your app on [Base44.com](http://Base44.com) 
+## Lancer le projet
 
-This project contains everything you need to run your app locally.
-
-**Edit the code in your local development environment**
-
-Any change pushed to the repo will also be reflected in the Base44 Builder.
-
-**Prerequisites:** 
-
-1. Clone the repository using the project's Git URL 
-2. Navigate to the project directory
-3. Install dependencies: `npm install`
-4. Create an `.env.local` file and set the right environment variables
-
-```
-VITE_BASE44_APP_ID=your_app_id
-VITE_BASE44_APP_BASE_URL=your_backend_url
-
-e.g.
-VITE_BASE44_APP_ID=cbef744a8545c389ef439ea6
-VITE_BASE44_APP_BASE_URL=https://my-to-do-list-81bfaad7.base44.app
+```sh
+npm install
+npm run dev
 ```
 
-Run the app: `npm run dev`
+## Tester l’installation et le mode hors ligne
 
-**Publish your changes**
+```sh
+npm run build
+npm run preview
+```
 
-Open [Base44.com](http://Base44.com) and click on Publish.
+Ouvrez l’adresse locale indiquée et visitez l’accueil une première fois en ligne. Le bouton **Installer l’application** ouvre le dialogue du navigateur ou affiche les instructions d’installation. L’hébergement de production doit utiliser HTTPS et servir `index.html` pour les routes de l’application. La configuration Vercel incluse prévoit ce routage.
 
-**Docs & Support**
-
-Documentation: [https://docs.base44.com/Integrations/Using-GitHub](https://docs.base44.com/Integrations/Using-GitHub)
-
-Support: [https://app.base44.com/support](https://app.base44.com/support)
+Le suivi et les contenus intégrés restent utilisables hors ligne après le premier chargement. Les photos externes des recettes et des articles dépendent du cache du navigateur. Les données personnelles restent dans le navigateur qui les a enregistrées.

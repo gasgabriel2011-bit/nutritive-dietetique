@@ -6,8 +6,6 @@ const DISPLAY_MODE_QUERIES = [
   "(display-mode: minimal-ui)",
 ];
 
-export const APP_START_PATH = "/recettes";
-
 export function getIsInstalledAppMode() {
   if (typeof window === "undefined") {
     return false;
@@ -74,12 +72,4 @@ export function useInstalledAppMode() {
   }, []);
 
   return isInstalledApp;
-}
-
-export function getAuthRedirectPath(fromPath, fallback = APP_START_PATH) {
-  if (!fromPath || fromPath === "/" || fromPath === "/login" || fromPath === "/signup") {
-    return fallback;
-  }
-
-  return fromPath;
 }

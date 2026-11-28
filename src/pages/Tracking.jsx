@@ -5,47 +5,21 @@ import ConstancyRing from '../components/tracking/ConstancyRing';
 import DailyTracker from '../components/tracking/DailyTracker';
 import WeekChart from '../components/tracking/WeekChart';
 import { TrendingUp, CalendarDays } from 'lucide-react';
-import { useAuth } from '@/lib/AuthContext';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 
 export default function Tracking() {
   const [refreshKey, setRefreshKey] = useState(0);
-  const [score, setScore] = useState(0);
-  const [savedDays, setSavedDays] = useState(0);
-  const [tab, setTab] = useState('daily');
-  const { user, isAuthenticated } = useAuth();
+  const [searchParams] = useSearchParams();
+  const { hash } = useLocation();
+  const tab = searchParams.get('vue') === 'progression' ? 'progress' : 'daily';
+  const score = getConstancyScore();
+  const savedDays = countSavedDays();
 
   useEffect(() => {
-    let isMounted = true;
-
-    const loadTrackingStats = async () => {
-      try {
-        const [nextScore, nextSavedDays] = await Promise.all([
-          getConstancyScore(user),
-          countSavedDays(user),
-        ]);
-
-        if (!isMounted) {
-          return;
-        }
-
-        setScore(nextScore);
-        setSavedDays(nextSavedDays);
-      } catch {
-        if (!isMounted) {
-          return;
-        }
-
-        setScore(0);
-        setSavedDays(0);
-      }
-    };
-
-    loadTrackingStats();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [refreshKey, user]);
+    if (hash === '#journal-repas' && tab === 'daily') {
+      document.getElementById('journal-repas')?.scrollIntoView({ block: 'center' });
+    }
+  }, [hash, tab]);
 
   const handleUpdate = () => {
     setRefreshKey(k => k + 1);
@@ -57,10 +31,10 @@ export default function Tracking() {
         {/* Header */}
         <AnimatedSection className="text-center mb-10">
           <h1 className="font-display text-4xl sm:text-5xl font-light text-foreground mb-4">
-            Suivi <span className="italic font-semibold text-primary">nutrition</span>
+            Mon suivi <span className="italic font-semibold text-primary">nutrition</span>
           </h1>
           <p className="text-muted-foreground text-lg max-w-xl mx-auto">
-            Suivez vos habitudes au quotidien. {isAuthenticated ? "Vos données sont synchronisées avec votre compte." : "Vos données restent sur votre appareil tant que vous n'êtes pas connecté."}
+            Retrouvez vos repas et vos habitudes. Vos données restent dans ce navigateur.
           </p>
         </AnimatedSection>
 
@@ -86,30 +60,32 @@ export default function Tracking() {
 
         {/* Tabs */}
         <div className="flex gap-2 mb-6">
-          <button
-            onClick={() => setTab('daily')}
+          <Link
+            to="/suivi"
+            aria-current={tab === 'daily' ? 'page' : undefined}
             className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl text-sm font-medium transition-all ${
               tab === 'daily' ? 'bg-primary text-primary-foreground' : 'bg-card border border-border text-foreground/70'
             }`}
           >
             <CalendarDays className="w-4 h-4" />
             Aujourd'hui
-          </button>
-          <button
-            onClick={() => setTab('progress')}
+          </Link>
+          <Link
+            to="/suivi?vue=progression"
+            aria-current={tab === 'progress' ? 'page' : undefined}
             className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl text-sm font-medium transition-all ${
               tab === 'progress' ? 'bg-primary text-primary-foreground' : 'bg-card border border-border text-foreground/70'
             }`}
           >
             <TrendingUp className="w-4 h-4" />
             Progression
-          </button>
+          </Link>
         </div>
 
         {/* Content */}
         <AnimatedSection delay={0.2}>
           {tab === 'daily' && <DailyTracker onUpdate={handleUpdate} />}
-          {tab === 'progress' && <WeekChart refreshKey={refreshKey} />}
+          {tab === 'progress' && <WeekChart />}
         </AnimatedSection>
       </div>
     </div>

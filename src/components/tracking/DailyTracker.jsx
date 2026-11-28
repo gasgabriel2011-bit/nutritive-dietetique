@@ -1,11 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { getTodayEntry, saveTodayEntry } from '../../lib/trackingStorage';
 import { Droplets, Zap, Smile, Scale, UtensilsCrossed, Save, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import SleepTracker from './SleepTracker';
 import IMCCalculator from './IMCCalculator';
 import ProgressGallery from './ProgressGallery';
-import { useAuth } from '@/lib/AuthContext';
 
 const MOODS = ['😔', '😐', '🙂', '😊', '🤩'];
 const ENERGY_LEVELS = ['Épuisé', 'Fatigué', 'Normal', 'Bien', 'Plein d\'énergie'];
@@ -21,52 +20,12 @@ const DEFAULT_ENTRY = {
 };
 
 export default function DailyTracker({ onUpdate }) {
-  const [entry, setEntry] = useState(DEFAULT_ENTRY);
-  const [locked, setLocked] = useState(false);
+  const [entry, setEntry] = useState(() => {
+    const today = getTodayEntry();
+    return { ...DEFAULT_ENTRY, ...today, sleep: today?.sleep || DEFAULT_ENTRY.sleep };
+  });
+  const [locked, setLocked] = useState(() => Boolean(entry.saved));
   const [showConfirm, setShowConfirm] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const { user, isAuthenticated } = useAuth();
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const loadToday = async () => {
-      setIsLoading(true);
-
-      try {
-        const today = await getTodayEntry(user);
-        if (!isMounted) {
-          return;
-        }
-
-        if (today) {
-          setEntry({ ...DEFAULT_ENTRY, ...today, sleep: today.sleep || DEFAULT_ENTRY.sleep });
-          setLocked(!!today.saved);
-        } else {
-          setEntry(DEFAULT_ENTRY);
-          setLocked(false);
-        }
-      } catch {
-        if (!isMounted) {
-          return;
-        }
-
-        setEntry(DEFAULT_ENTRY);
-        setLocked(false);
-      } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
-      }
-    };
-
-    loadToday();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [user]);
 
   const update = (field, value) => {
     setEntry(prev => ({ ...prev, [field]: value }));
@@ -77,21 +36,14 @@ export default function DailyTracker({ onUpdate }) {
     update('water', newVal);
   };
 
-  const handleSave = async () => {
-    const saved = { ...entry, saved: true };
-
-    setIsSaving(true);
-
+  const handleSave = () => {
     try {
-      await saveTodayEntry(saved, user);
-      setEntry(saved);
+      setEntry(saveTodayEntry({ ...entry, saved: true }));
       setLocked(true);
       onUpdate?.();
-      toast.success(isAuthenticated ? 'Données synchronisées ! ✅' : 'Données enregistrées sur cet appareil ! ✅');
-    } catch (error) {
-      toast.error(error.message || "Impossible d'enregistrer vos données pour le moment.");
-    } finally {
-      setIsSaving(false);
+      toast.success('Journée enregistrée sur cet appareil.');
+    } catch {
+      toast.error("Impossible d’enregistrer la journée. Vérifiez l’espace disponible ou les réglages de votre navigateur.");
     }
   };
 
@@ -104,14 +56,6 @@ export default function DailyTracker({ onUpdate }) {
     setShowConfirm(false);
     toast('Modification autorisée. N\'oubliez pas de ré-enregistrer.', { icon: '✏️' });
   };
-
-  if (isLoading) {
-    return (
-      <div className="bg-card rounded-2xl p-5 border border-border/50 text-sm text-muted-foreground">
-        Chargement de votre suivi...
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-4">
@@ -142,6 +86,7 @@ export default function DailyTracker({ onUpdate }) {
         </div>
         <input
           type="number"
+          aria-label="Poids en kg"
           step="0.1"
           value={entry.weight}
           onChange={e => update('weight', e.target.value)}
@@ -193,11 +138,13 @@ export default function DailyTracker({ onUpdate }) {
             <UtensilsCrossed className="w-5 h-5 text-secondary" />
           </div>
           <div>
-            <h3 className="font-semibold text-sm">Journal repas</h3>
+            <h3 className="font-semibold text-sm">Journal des repas</h3>
             <p className="text-xs text-muted-foreground">Décrivez vos repas</p>
           </div>
         </div>
         <textarea
+          id="journal-repas"
+          aria-label="Journal des repas"
           value={entry.meals}
           onChange={e => update('meals', e.target.value)}
           disabled={locked}
@@ -265,11 +212,10 @@ export default function DailyTracker({ onUpdate }) {
       {!locked ? (
         <button
           onClick={handleSave}
-          disabled={isSaving}
           className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition-all shadow-lg shadow-primary/20"
         >
           <Save className="w-4 h-4" />
-          {isSaving ? "Enregistrement..." : "Enregistrer la journée"}
+          Enregistrer la journée
         </button>
       ) : (
         <button

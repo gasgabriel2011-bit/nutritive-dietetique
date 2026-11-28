@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, Flame, Target, ArrowLeft, ArrowRight, Star, Calendar, X } from 'lucide-react';
 import AnimatedSection from '../components/ui/AnimatedSection';
-import { useInstalledAppMode } from '@/lib/appMode';
 
 const STORAGE_KEY = 'nutrivie_reequilibrage_suivi';
 const DAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
@@ -108,7 +107,6 @@ const NAV_CARDS = [
 ];
 
 export default function PlanReequilibrage() {
-  const isInstalledApp = useInstalledAppMode();
   const [trackData, setTrackData] = useState(() => {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; }
   });
@@ -298,14 +296,12 @@ export default function PlanReequilibrage() {
               Prêt à retrouver le <span className="italic font-semibold text-primary">plaisir de manger ?</span>
             </h2>
             <p className="text-muted-foreground mb-8 max-w-md mx-auto">
-              Un accompagnement personnalisé avec notre diététicienne vous permettra d'adapter ce programme à votre quotidien.
+              Notez vos repas et retrouvez vos habitudes dans votre journal.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              {!isInstalledApp ? (
-                <Link to="/rendez-vous" className="px-8 py-3.5 rounded-full bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition-all shadow-lg shadow-primary/20">
-                  Prendre rendez-vous
-                </Link>
-              ) : null}
+              <Link to="/suivi" className="px-8 py-3.5 rounded-full bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition-all shadow-lg shadow-primary/20">
+                Ouvrir mon suivi
+              </Link>
               <Link to="/plans" className="px-8 py-3.5 rounded-full border border-border text-foreground font-medium text-sm hover:bg-muted transition-all">
                 Retour aux plans
               </Link>

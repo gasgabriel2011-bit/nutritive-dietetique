@@ -19,7 +19,6 @@ export default function PlanGate({ children }) {
     } else {
       setError(true);
       setCode('');
-      setTimeout(() => setError(false), 1500);
     }
   };
 
@@ -34,9 +33,9 @@ export default function PlanGate({ children }) {
           <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-6">
             <Lock className="w-8 h-8 text-primary" />
           </div>
-          <h2 className="font-display text-3xl font-semibold text-foreground mb-2">Accès programme</h2>
+          <h2 className="font-display text-3xl font-semibold text-foreground mb-2">Accès au plan</h2>
           <p className="text-muted-foreground text-sm mb-8">
-            Ce programme est réservé aux membres. Entrez votre code d'accès pour continuer.
+            Entrez votre code d’accès pour ouvrir ce plan.
           </p>
           <form onSubmit={handleSubmit} className="space-y-4">
             <motion.div
@@ -46,9 +45,16 @@ export default function PlanGate({ children }) {
             >
               <input
                 type={show ? 'text' : 'password'}
+                inputMode="numeric"
+                autoComplete="off"
+                aria-label="Code d’accès"
+                aria-invalid={error}
                 value={code}
-                onChange={e => setCode(e.target.value)}
-                placeholder="Code d'accès"
+                onChange={e => {
+                  setCode(e.target.value);
+                  setError(false);
+                }}
+                placeholder="Code d’accès"
                 maxLength={10}
                 className={`w-full px-5 py-3.5 rounded-2xl bg-muted border-2 text-center text-xl tracking-widest font-semibold outline-none transition-all ${
                   error ? 'border-destructive text-destructive' : 'border-border focus:border-primary'
@@ -56,6 +62,7 @@ export default function PlanGate({ children }) {
               />
               <button
                 type="button"
+                aria-label={show ? 'Masquer le code' : 'Afficher le code'}
                 onClick={() => setShow(s => !s)}
                 className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground"
               >
@@ -64,6 +71,7 @@ export default function PlanGate({ children }) {
             </motion.div>
             {error && (
               <motion.p
+                role="alert"
                 initial={{ opacity: 0 }} animate={{ opacity: 1 }}
                 className="text-destructive text-sm"
               >
@@ -79,7 +87,7 @@ export default function PlanGate({ children }) {
             </button>
           </form>
           <p className="text-xs text-muted-foreground mt-6">
-            Le code restera mémorisé sur cet appareil.
+            L’accès est mémorisé dans ce navigateur.
           </p>
         </motion.div>
       </AnimatePresence>

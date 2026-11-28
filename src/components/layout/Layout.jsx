@@ -1,24 +1,21 @@
-import { Outlet } from 'react-router-dom';
+import { useLayoutEffect } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 import Navbar from './Navbar';
-import Footer from './Footer';
-import { useAuth } from '@/lib/AuthContext';
-import { useInstalledAppMode } from '@/lib/appMode';
 
 export default function Layout() {
-  const isInstalledApp = useInstalledAppMode();
-  const { isAuthenticated } = useAuth();
+  const { pathname, hash } = useLocation();
 
-  if (isInstalledApp && !isAuthenticated) {
-    return <Outlet />;
-  }
+  useLayoutEffect(() => {
+    if (!hash) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname, hash]);
 
   return (
-    <div className={`min-h-screen flex flex-col ${isInstalledApp ? 'bg-[#f7f9f2]' : ''}`}>
+    <div className="app-shell">
+      <a href="#contenu" className="app-skip-link">Aller au contenu</a>
       <Navbar />
-      <main className={`flex-1 ${isInstalledApp ? 'pb-[env(safe-area-inset-bottom)]' : ''}`}>
+      <main id="contenu" className="min-w-0 flex-1">
         <Outlet />
       </main>
-      {!isInstalledApp ? <Footer /> : null}
     </div>
   );
 }

@@ -1,60 +1,68 @@
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Camera, X, ChevronLeft, ChevronRight } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
+import { toast } from 'sonner';
+import { addPhoto, getLegacyPhotos, getPhotos, removePhoto } from '../../lib/progressPhotos';
 
-const STORAGE_KEY = 'nutrivie_progress_gallery';
+function ProgressPhoto({ photo, ...props }) {
+  const [url, setUrl] = useState(photo.url);
 
-function loadPhotos() {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { return []; }
-}
-function savePhotos(photos) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(photos));
+  useEffect(() => {
+    if (!photo.file) {
+      setUrl(photo.url);
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(photo.file);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [photo]);
+
+  return url ? <img src={url} alt={photo.label} {...props} /> : null;
 }
 
 export default function ProgressGallery() {
   const [open, setOpen] = useState(false);
-  const [photos, setPhotos] = useState(loadPhotos);
+  const [photos, setPhotos] = useState(getLegacyPhotos);
   const [lightbox, setLightbox] = useState(null);
   const [uploading, setUploading] = useState(false);
   const inputRef = useRef(null);
 
-  const handleUpload = async (e) => {
-    const file = e.target.files?.[0];
+  useEffect(() => {
+    let active = true;
+    getPhotos().then(localPhotos => {
+      if (active) setPhotos([...getLegacyPhotos(), ...localPhotos.sort((a, b) => a.createdAt - b.createdAt)]);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const handleUpload = async (event) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
+
     setUploading(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      const newPhoto = {
-        id: Date.now(),
-        url: file_url,
-        date: new Date().toLocaleDateString('fr-FR'),
-        label: `Photo du ${new Date().toLocaleDateString('fr-FR')}`,
-      };
-      const updated = [...photos, newPhoto];
-      setPhotos(updated);
-      savePhotos(updated);
+      const now = new Date();
+      const date = now.toLocaleDateString('fr-FR');
+      const photo = { id: crypto.randomUUID(), createdAt: now.getTime(), file, date, label: `Photo du ${date}` };
+      await addPhoto(photo);
+      setPhotos(previous => [...previous, photo]);
     } catch {
-      // fallback: use local object URL (works offline)
-      const url = URL.createObjectURL(file);
-      const newPhoto = {
-        id: Date.now(),
-        url,
-        date: new Date().toLocaleDateString('fr-FR'),
-        label: `Photo du ${new Date().toLocaleDateString('fr-FR')}`,
-      };
-      const updated = [...photos, newPhoto];
-      setPhotos(updated);
-      savePhotos(updated);
+      toast.error('Impossible de conserver cette photo dans votre navigateur.');
+    } finally {
+      setUploading(false);
+      input.value = '';
     }
-    setUploading(false);
-    e.target.value = '';
   };
 
-  const deletePhoto = (id) => {
-    const updated = photos.filter(p => p.id !== id);
-    setPhotos(updated);
-    savePhotos(updated);
-    if (lightbox?.id === id) setLightbox(null);
+  const deletePhoto = async (photo) => {
+    try {
+      await removePhoto(photo);
+      setPhotos(previous => previous.filter(item => item.id !== photo.id));
+      setLightbox(current => current?.id === photo.id ? null : current);
+    } catch {
+      toast.error('Impossible de supprimer cette photo.');
+    }
   };
 
   const lightboxIdx = lightbox ? photos.findIndex(p => p.id === lightbox.id) : -1;
@@ -97,19 +105,20 @@ export default function ProgressGallery() {
             <div className="grid grid-cols-3 gap-2">
               {photos.map((photo) => (
                 <div key={photo.id} className="relative group aspect-square rounded-xl overflow-hidden bg-muted">
-                  <img
-                    src={photo.url}
-                    alt={photo.label}
-                    className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform duration-300"
-                    onClick={() => setLightbox(photo)}
-                  />
+                  <button type="button" aria-label={photo.label} onClick={() => setLightbox(photo)} className="h-full w-full">
+                    <ProgressPhoto
+                      photo={photo}
+                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                    />
+                  </button>
                   <button
-                    onClick={() => deletePhoto(photo.id)}
-                    className="absolute top-1 right-1 w-6 h-6 rounded-full bg-foreground/70 text-primary-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                    onClick={() => deletePhoto(photo)}
+                    aria-label={`Supprimer la photo du ${photo.date}`}
+                    className="absolute top-1 right-1 w-6 h-6 rounded-full bg-foreground/70 text-primary-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity focus:opacity-100 [@media(hover:none)]:opacity-100"
                   >
                     <X className="w-3 h-3" />
                   </button>
-                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-foreground/60 to-transparent p-1.5">
+                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-foreground/60 to-transparent p-1.5 pointer-events-none">
                     <p className="text-xs text-primary-foreground">{photo.date}</p>
                   </div>
                 </div>
@@ -122,7 +131,7 @@ export default function ProgressGallery() {
           )}
 
           <p className="text-xs text-muted-foreground">
-            📱 Vos photos sont stockées localement sur votre appareil uniquement.
+            Les nouvelles photos sont enregistrées dans ce navigateur.
           </p>
         </div>
       )}
@@ -134,7 +143,7 @@ export default function ProgressGallery() {
           onClick={() => setLightbox(null)}
         >
           <div className="relative max-w-2xl w-full" onClick={e => e.stopPropagation()}>
-            <img src={lightbox.url} alt={lightbox.label} className="w-full rounded-2xl max-h-[80vh] object-contain" />
+            <ProgressPhoto key={lightbox.id} photo={lightbox} className="w-full rounded-2xl max-h-[80vh] object-contain" />
             <p className="text-center text-sm text-primary-foreground mt-2">{lightbox.label}</p>
             {lightboxIdx > 0 && (
               <button onClick={prevPhoto} className="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-card flex items-center justify-center hover:bg-muted transition-colors">

@@ -1,20 +1,10 @@
 import { useState } from 'react';
-import { Clock, Flame, ChevronRight, Target } from 'lucide-react';
+import { Bookmark, Clock, Flame, ChevronRight, Target } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
+import { PLANS_DATA, getPlanPath, getSelectedPlan, saveSelectedPlan } from '../lib/mealPlans';
 import AnimatedSection from '../components/ui/AnimatedSection';
-
-const PLAN_ROUTES = {
-  '1': '/plans/seche-progressive',
-  '2': '/plans/reequilibrage-alimentaire',
-  '3': '/plans/prise-masse-propre',
-  '4': '/plans/confort-digestif',
-  '5': '/plans/anti-fatigue',
-  '6': '/plans/menu-etudiant',
-  '7': '/plans/emploi-charge',
-  '8': '/plans/repas-famille',
-  '9': '/plans/petit-budget',
-};
 
 const PLAN_CATEGORIES = [
   { value: '', label: 'Tous', icon: '🍽️' },
@@ -29,22 +19,20 @@ const PLAN_CATEGORIES = [
   { value: 'budget-serre', label: 'Petit budget', icon: '💰' },
 ];
 
-const PLANS_DATA = [
-  { id: '1', title: 'Programme Sèche Progressive', description: 'Un plan alimentaire pour perdre du gras progressivement tout en préservant la masse musculaire. Approche douce et durable.', category: 'seche', duration_weeks: 8, calories_target: 1800, benefits: ['Perte de gras progressive (0.5-1% du poids/semaine)', 'Maintien de la masse musculaire', 'Pas de frustration ni de fringales', "Amélioration de l'énergie"], tips: 'Déficit modéré de 300-500 kcal. Protéines à 1.6g/kg pour préserver le muscle.' },
-  { id: '2', title: 'Rééquilibrage Alimentaire', description: "Renouer avec une alimentation saine sans compter les calories. Basé sur l'écoute du corps et la qualité des aliments.", category: 'reequilibrage', duration_weeks: 12, calories_target: 2000, benefits: ['Rééducation des sensations alimentaires', 'Amélioration du transit', 'Stabilisation du poids', 'Meilleure énergie au quotidien'], tips: "Pas de restriction, pas d'interdits. L'objectif est de retrouver une relation saine avec la nourriture." },
-  { id: '3', title: 'Prise de Masse Propre', description: 'Gagner du muscle avec un surplus calorique contrôlé et des aliments de qualité.', category: 'prise-de-muscle', duration_weeks: 12, calories_target: 2800, benefits: ['Gain de masse musculaire de 0.5-1kg par mois', 'Amélioration de la force', 'Récupération optimisée', 'Prise de gras minimisée'], tips: "Surplus de +300-500 kcal. Protéines à 1.8-2g/kg. Entraînement régulier indispensable." },
-  { id: '4', title: 'Confort Digestif', description: 'Un plan spécifique pour améliorer le confort digestif : ballonnements, transit, sensibilités alimentaires.', category: 'sante-digestive', duration_weeks: 6, calories_target: 1900, benefits: ['Réduction des ballonnements', 'Amélioration du transit', 'Identification des intolérances', 'Meilleur confort au quotidien'], tips: 'Réintroduction progressive des aliments fermentescibles. Tenez un journal alimentaire.' },
-  { id: '5', title: 'Plan Anti-Fatigue', description: 'Retrouvez votre énergie grâce à une alimentation ciblée : fer, vitamines B, magnésium.', category: 'fatigue', duration_weeks: 4, calories_target: 2000, benefits: ['Énergie stable toute la journée', 'Meilleure concentration', 'Réduction de la fatigue chronique', 'Amélioration du sommeil'], tips: 'Privilégiez les aliments riches en fer (lentilles, épinards) et en vitamine C pour l\'absorption.' },
-  { id: '6', title: 'Menu Étudiant Malin', description: 'Manger équilibré avec un budget et un temps limité. Recettes rapides et batch cooking.', category: 'etudiants', duration_weeks: 4, calories_target: 2100, benefits: ['Budget courses <30€/semaine', 'Préparation rapide (<20min/repas)', 'Equilibre nutritionnel garanti', 'Liste de courses optimisée'], tips: 'Le batch cooking du dimanche est votre meilleur allié.' },
-  { id: '7', title: 'Programme Emploi Chargé', description: 'Des repas rapides et équilibrés pour ceux qui manquent de temps.', category: 'emploi-charge', duration_weeks: 4, calories_target: 2000, benefits: ['Repas prêts en <15 minutes', 'Préparation le dimanche pour la semaine', 'Pas de compromis sur la nutrition', 'Fini les repas sautés'], tips: 'Préparez 3-4 lunch boxes le dimanche soir.' },
-  { id: '8', title: 'Repas Famille Sains', description: 'Des menus qui plaisent à toute la famille : enfants, ados et adultes.', category: 'famille', duration_weeks: 4, calories_target: 2200, benefits: ['Repas appréciés par tous', 'Introduction douce des légumes', 'Moments de partage en cuisine', 'Moins de plats industriels'], tips: 'Impliquez les enfants dans la préparation.' },
-  { id: '9', title: 'Alimentation Petit Budget', description: 'Manger sainement sans se ruiner. Privilégier les aliments de base et cuisiner maison.', category: 'budget-serre', duration_weeks: 4, calories_target: 2000, benefits: ['Budget <25€/semaine/personne', 'Plats rassasiants et nutritifs', 'Réduction du gaspillage', 'Cuisine simple et savoureuse'], tips: 'Les légumineuses sèches coûtent 3x moins cher que la viande pour autant de protéines.' },
-];
-
 export default function MealPlans() {
   const [selectedCategory, setSelectedCategory] = useState('');
   const [expandedPlan, setExpandedPlan] = useState(null);
-  const navigate = useNavigate();
+  const [selectedPlan, setSelectedPlan] = useState(getSelectedPlan);
+
+  const choosePlan = (plan) => {
+    try {
+      saveSelectedPlan(plan?.id);
+      setSelectedPlan(plan);
+      if (plan) toast.success('Plan ajouté à votre accueil.');
+    } catch {
+      toast.error('Impossible de mémoriser ce choix dans ce navigateur.');
+    }
+  };
 
   const filtered = PLANS_DATA.filter(p => !selectedCategory || p.category === selectedCategory);
 
@@ -60,6 +48,26 @@ export default function MealPlans() {
             Flexibles, progressifs et fondés sur les preuves.
           </p>
         </AnimatedSection>
+
+        {selectedPlan && (
+          <section aria-label="Mon plan" className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/20 bg-primary/5 p-5">
+            <div className="flex items-center gap-3">
+              <Bookmark className="h-5 w-5 text-primary" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-medium text-primary">Mon plan</p>
+                <h2 className="font-display text-2xl font-semibold">{selectedPlan.title}</h2>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link to={getPlanPath(selectedPlan.id)} className="rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
+                Ouvrir mon plan
+              </Link>
+              <button type="button" onClick={() => choosePlan(null)} className="text-sm underline underline-offset-4">
+                Retirer de mon accueil
+              </button>
+            </div>
+          </section>
+        )}
 
         <AnimatedSection delay={0.1} className="mb-10">
           <div className="flex gap-3 overflow-x-auto pb-2">
@@ -87,33 +95,39 @@ export default function MealPlans() {
               <AnimatedSection key={plan.id} delay={i * 0.05}>
                 <motion.div
                   whileHover={{ y: -4 }}
-                  className="bg-card rounded-3xl p-6 border border-border/50 shadow-sm hover:shadow-xl transition-all duration-500 cursor-pointer group"
-                  onClick={() => setExpandedPlan(expandedPlan === plan.id ? null : plan.id)}
+                  className="bg-card rounded-3xl p-6 border border-border/50 shadow-sm hover:shadow-xl transition-all duration-500 group"
                 >
-                  <div className="flex items-start justify-between mb-4">
-                    <span className="text-3xl">{catInfo?.icon || '🍽️'}</span>
-                    <ChevronRight className={`w-5 h-5 text-muted-foreground transition-transform ${expandedPlan === plan.id ? 'rotate-90' : ''}`} />
-                  </div>
-                  <h3 className="font-display text-xl font-semibold text-foreground mb-2 group-hover:text-primary transition-colors">
-                    {plan.title}
-                  </h3>
-                  {plan.description && (
-                    <p className="text-sm text-muted-foreground mb-4 line-clamp-2">{plan.description}</p>
-                  )}
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                    {plan.duration_weeks && (
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5" />
-                        {plan.duration_weeks} sem.
-                      </span>
+                  <button
+                    type="button"
+                    onClick={() => setExpandedPlan(expandedPlan === plan.id ? null : plan.id)}
+                    aria-expanded={expandedPlan === plan.id}
+                    className="block w-full text-left"
+                  >
+                    <span className="flex items-start justify-between mb-4">
+                      <span className="text-3xl">{catInfo?.icon || '🍽️'}</span>
+                      <ChevronRight className={`w-5 h-5 text-muted-foreground transition-transform ${expandedPlan === plan.id ? 'rotate-90' : ''}`} />
+                    </span>
+                    <span className="mb-2 block font-display text-xl font-semibold text-foreground group-hover:text-primary">
+                      {plan.title}
+                    </span>
+                    {plan.description && (
+                      <span className="text-sm text-muted-foreground mb-4 line-clamp-2">{plan.description}</span>
                     )}
-                    {plan.calories_target && (
-                      <span className="flex items-center gap-1">
-                        <Flame className="w-3.5 h-3.5" />
-                        {plan.calories_target} kcal/j
-                      </span>
-                    )}
-                  </div>
+                    <span className="flex items-center gap-3 text-xs text-muted-foreground">
+                      {plan.duration_weeks && (
+                        <span className="flex items-center gap-1">
+                          <Clock className="w-3.5 h-3.5" />
+                          {plan.duration_weeks} sem.
+                        </span>
+                      )}
+                      {plan.calories_target && (
+                        <span className="flex items-center gap-1">
+                          <Flame className="w-3.5 h-3.5" />
+                          {plan.calories_target} kcal/j
+                        </span>
+                      )}
+                    </span>
+                  </button>
 
                   {expandedPlan === plan.id && (
                     <motion.div
@@ -142,14 +156,22 @@ export default function MealPlans() {
                           💡 {plan.tips}
                         </p>
                       )}
-                      {PLAN_ROUTES[plan.id] && (
-                        <button
-                          onClick={e => { e.stopPropagation(); navigate(PLAN_ROUTES[plan.id]); }}
-                          className="mt-4 w-full py-2.5 rounded-2xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-all"
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <Link
+                          to={getPlanPath(plan.id)}
+                          className="flex-1 rounded-xl bg-primary px-3 py-2.5 text-center text-sm font-semibold text-primary-foreground hover:opacity-90"
                         >
-                          Continuer →
+                          Ouvrir le plan
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => choosePlan(plan)}
+                          disabled={selectedPlan?.id === plan.id}
+                          className="flex-1 rounded-xl border border-border px-3 py-2.5 text-sm font-semibold enabled:hover:bg-muted disabled:text-primary"
+                        >
+                          {selectedPlan?.id === plan.id ? 'Mon plan actuel' : 'Choisir ce plan'}
                         </button>
-                      )}
+                      </div>
                     </motion.div>
                   )}
                 </motion.div>
